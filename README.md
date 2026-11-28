@@ -40,7 +40,7 @@ Tampermonkey は `@updateURL` を定期的に確認し、`@version` が上がっ
 中に `id="ST"` / `id="ET"`（開始・終了 `YYYYMMDDTHHMMSS`、日本時間）、`id="details"`（説明文）、
 スクリプト内の `googleCalendar.text = '東京→新宿'`（タイトル）が入っている。
 「iCal」ボタンはこのページを裏で取得して値を読み、RFC 5545 形式の `.ics` を組み立てる。
-時刻は UTC（`Z` 付き）に変換して書き出す。
+時刻は `TZID=Asia/Tokyo`（日本時間）付きで書き出す（UTCで書くとAppleカレンダーがGMTの時刻を併記するため）。
 
 外部への通信は jorudan.co.jp の中継ページの取得のみ。
 

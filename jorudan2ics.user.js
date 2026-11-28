@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         jorudan2ics
 // @namespace    https://github.com/rotsuya/jorudan2ics
-// @version      1.0.0
+// @version      1.0.1
 // @description  ジョルダン乗換案内の検索結果に「iCal」ボタンを追加し、経路を .ics ファイルとしてダウンロードする
 // @homepageURL  https://github.com/rotsuya/jorudan2ics
 // @updateURL    https://raw.githubusercontent.com/rotsuya/jorudan2ics/main/jorudan2ics.user.js
@@ -48,14 +48,19 @@
   }
 
   // ---- iCalendar 生成 ----
-  // ジョルダンの日時は日本時間(JST, UTC+9, 夏時間なし)なので UTC に直して Z 付きで書く。
-  function jstToUtc(s) {
-    const d = new Date(Date.UTC(
-      +s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8),
-      +s.slice(9, 11) - 9, +s.slice(11, 13), +s.slice(13, 15)
-    ));
-    return utcStamp(d);
-  }
+  // ジョルダンの日時は日本時間なので、TZID=Asia/Tokyo を付けてそのまま書く。
+  // （UTCで書くと、Appleカレンダーが「(23:04GMT)」のように元のタイムゾーンを併記してしまう）
+  const VTIMEZONE = [
+    'BEGIN:VTIMEZONE',
+    'TZID:Asia/Tokyo',
+    'BEGIN:STANDARD',
+    'DTSTART:19700101T000000',
+    'TZOFFSETFROM:+0900',
+    'TZOFFSETTO:+0900',
+    'TZNAME:JST',
+    'END:STANDARD',
+    'END:VTIMEZONE',
+  ];
 
   function utcStamp(d) {
     const p = (n) => String(n).padStart(2, '0');
@@ -100,11 +105,12 @@
       'PRODID:-//jorudan2ics//JA',
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
+      ...VTIMEZONE,
       'BEGIN:VEVENT',
       `UID:${uid}`,
       `DTSTAMP:${utcStamp(new Date())}`,
-      `DTSTART:${jstToUtc(ev.start)}`,
-      `DTEND:${jstToUtc(ev.end)}`,
+      `DTSTART;TZID=Asia/Tokyo:${ev.start}`,
+      `DTEND;TZID=Asia/Tokyo:${ev.end}`,
       `SUMMARY:${escapeText(ev.title)}`,
       `DESCRIPTION:${escapeText(ev.details + (pageUrl ? `\n\n${pageUrl}` : ''))}`,
       pageUrl ? `URL:${pageUrl}` : null,
